@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b5bdb">
+<title>Study Planner</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--text:#1b1d23;--mut:#666c7a;--line:#e1e3e9;--acc:#3b5bdb;--accText:#fff;--ok:#1f8a4c;--warn:#b45309;--bad:#c92a2a;--soft:#e9edfc}
+[data-theme=dark]{--bg:#101217;--card:#1a1d24;--text:#e9eaee;--mut:#9aa0ad;--line:#2c303a;--acc:#748ffc;--accText:#0d1020;--ok:#51cf66;--warn:#fbbf24;--bad:#ff8787;--soft:#232a45}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 system-ui,-apple-system,Roboto,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 14px;max-width:560px;margin:auto}
+header h1{font-size:19px;flex:1}
+main{max-width:560px;margin:auto;padding:0 12px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+h2{font-size:15px;margin-bottom:8px}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:44px}
+input,select,textarea{width:100%;min-width:0;margin-bottom:8px;font-size:16px}
+button{cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accText)}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+button.sel{border-color:var(--acc);background:var(--soft)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.badges{display:flex;gap:8px;margin-bottom:12px}
+.badge{flex:1;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}
+.badge b{display:block;font-size:22px}
+.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.item{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .t{flex:1;min-width:0}
+.item.done .t{text-decoration:line-through;color:var(--mut)}
+.item input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--ok)}
+.x{min-height:36px;min-width:36px;padding:0;border:0;background:none;color:var(--mut);font-size:18px;flex:none}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.soon{color:var(--warn)}
+#clock{font-size:64px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal span{font-size:11px;color:var(--mut)}
+.cal button{min-height:40px;padding:0;font-weight:400;border-radius:8px}
+.cal button.today{border:2px solid var(--acc);font-weight:700}
+.cal button.sel{background:var(--acc);color:var(--accText)}
+.cal button.has::after{content:"•";display:block;line-height:6px;color:var(--warn)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:6px 0;font-size:11px;color:var(--mut);min-height:58px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
+.banner{border:2px solid var(--acc)}
+#warn{border-color:var(--bad);color:var(--bad)}
+[hidden]{display:none!important}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;z-index:9;width:max-content;max-width:90%}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Home</h1>
+  <button class="sm" data-act="theme" aria-label="Dark ya light mode">🌓</button>
+  <button class="sm" data-act="tab" data-v="settings" aria-label="Backup aur settings">⚙️</button>
+</header>
+<main>
+<div class="card" id="warn" hidden></div>
+<div class="card banner" id="pending" hidden></div>
+
+<section id="home">
+  <div class="card"><div class="mut">Aaj</div><h2 id="todayText" style="font-size:19px;margin:0"></h2></div>
+  <div class="badges"></div>
+  <div class="card" id="nextExam"></div>
+  <div class="card"><h2>Aaj ki padhai</h2><div class="progress"></div></div>
+  <div class="card"><h2>Aaj ke pending kaam</h2><div id="homeTasks"></div></div>
+</section>
+
+<section id="study">
+  <div class="badges"></div>
+  <div class="card"><div class="progress"></div></div>
+  <form class="card" id="logForm">
+    <h2>Study log add karein</h2>
+    <select name="subject" class="subjects" aria-label="Subject"></select>
+    <input name="topic" placeholder="Topic" list="topics" maxlength="120">
+    <div class="row">
+      <input name="h" type="number" inputmode="numeric" min="0" max="24" placeholder="Ghante">
+      <input name="m" type="number" inputmode="numeric" min="0" max="1440" placeholder="Minutes">
+    </div>
+    <button class="pri" style="width:100%">Add</button>
+    <button type="button" class="sm" data-act="addSubject" style="margin-top:8px">+ Naya subject</button>
+  </form>
+  <div class="card"><h2>Aaj ki entries</h2><div id="todayLogs"></div></div>
+  <div class="card"><h2>Subject-wise (aaj)</h2><div id="bySubject"></div></div>
+  <div class="card"><h2>Pichhle din</h2><div id="history"></div></div>
+</section>
+
+<section id="timer">
+  <div class="card">
+    <div id="clock">25:00</div>
+    <div class="mut" id="timerInfo" style="text-align:center;margin-bottom:10px"></div>
+    <div class="row" id="presets">
+      <button data-act="preset" data-v="15" data-mode="focus">15 min</button>
+      <button data-act="preset" data-v="25" data-mode="focus">25 min</button>
+      <button data-act="preset" data-v="5" data-mode="break">5 min break</button>
+    </div>
+    <input id="custom" type="number" inputmode="numeric" min="1" max="600" placeholder="Custom minutes (focus)" style="margin-top:8px" aria-label="Custom minutes">
+    <select id="tSubject" class="subjects" aria-label="Timer subject"></select>
+    <input id="tTopic" placeholder="Topic" list="topics" maxlength="120">
+    <div class="row">
+      <button class="pri" data-act="start" id="bStart">Start</button>
+      <button data-act="pause" id="bPause">Pause</button>
+      <button data-act="resume" id="bResume">Resume</button>
+      <button data-act="reset" id="bReset">Reset</button>
+    </div>
+    <label class="item" style="margin-top:8px"><input type="checkbox" id="awake"><span class="t mut">Focus ke dauran screen on rakho (jahan phone support kare)</span></label>
+  </div>
+  <div class="card"><h2>Recent focus sessions</h2><div id="sessions"></div></div>
+</section>
+
+<section id="exams">
+  <form class="card" id="examForm">
+    <h2 id="examHead">Exam add karein</h2>
+    <input name="name" placeholder="Exam ka naam" required maxlength="100">
+    <input name="date" type="date" required aria-label="Exam date">
+    <div class="row"><button class="pri">Save</button><button type="button" data-act="cancelExam" id="cancelExam" hidden>Cancel</button></div>
+  </form>
+  <div class="card"><div id="examList"></div></div>
+</section>
+
+<section id="routine">
+  <div class="card">
+    <div id="routineCount" class="mut"></div>
+    <div id="routineList"></div>
+    <button data-act="resetRoutine" style="width:100%;margin-top:10px">Aaj ke saare tick reset karein</button>
+  </div>
+  <form class="card" id="slotForm">
+    <h2>Naya time slot</h2>
+    <div class="row"><input name="time" type="time" required aria-label="Time"><input name="label" placeholder="Kaam" required maxlength="100"></div>
+    <button class="pri" style="width:100%">Add slot</button>
+  </form>
+</section>
+
+<section id="planner">
+  <div class="card">
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <button class="sm" data-act="month" data-v="-1" style="flex:0 0 48px" aria-label="Pichhla mahina">‹</button>
+      <h2 id="monthName" style="text-align:center;margin:0"></h2>
+      <button class="sm" data-act="month" data-v="1" style="flex:0 0 48px" aria-label="Agla mahina">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <form class="card" id="taskForm">
+    <h2 id="selHead"></h2>
+    <input name="title" placeholder="Task / reminder" required maxlength="150">
+    <textarea name="note" rows="2" placeholder="Note (optional)" maxlength="500"></textarea>
+    <button class="pri" style="width:100%">Add task</button>
+  </form>
+  <div class="card"><div id="selTasks"></div></div>
+  <div class="card banner"><h2>Agle 7 din</h2><div id="upcoming"></div></div>
+</section>
+
+<section id="settings">
+  <div class="card">
+    <h2>Data backup</h2>
+    <p class="mut" id="lastBackup" style="margin-bottom:8px"></p>
+    <div class="row"><button class="pri" data-act="export">Export JSON</button><button data-act="import">Import JSON</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="card">
+    <h2>Agar file download/upload na chale</h2>
+    <textarea id="paste" rows="4" placeholder="Backup text yahan paste karein"></textarea>
+    <div class="row"><button data-act="copy">Backup text copy karein</button><button data-act="importText">Paste se restore</button></div>
+  </div>
+  <p class="mut">Data sirf isi browser mein rehta hai. Hafte mein ek baar backup lein. Din IST ke hisaab se badalta hai.</p>
+</section>
+</main>
+<datalist id="topics"></datalist>
+<div id="toast" hidden></div>
+
+<nav>
+  <button data-act="tab" data-v="home"><span>🏠</span>Home</button>
+  <button data-act="tab" data-v="study"><span>📚</span>Study</button>
+  <button data-act="tab" data-v="timer"><span>⏱️</span>Timer</button>
+  <button data-act="tab" data-v="exams"><span>🎯</span>Exams</button>
+  <button data-act="tab" data-v="routine"><span>✅</span>Routine</button>
+  <button data-act="tab" data-v="planner"><span>📅</span>Planner</button>
+</nav>
+
+<script>
+'use strict';
+const KEY='studyPlanner.v1', TARGET=480;
+/* Streak: 0 = koi bhi ek manual log ya poora focus session kaafi hai.
+   15 likhenge to din mein kam se kam 15 min padhai zaroori hogi. */
+const STREAK_MIN_MINUTES=0;
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- Date helpers (IST, koi UTC shift nahi) ---------- */
+const IST=19800000, DAY=86400000;
+const dayKey=(ms=Date.now())=>new Date(ms+IST).toISOString().slice(0,10);
+const keyMs=k=>Date.parse(k+'T00:00:00Z');
+const addDays=(k,n)=>new Date(keyMs(k)+n*DAY).toISOString().slice(0,10);
+const diffDays=(a,b)=>Math.round((keyMs(a)-keyMs(b))/DAY);
+const isKey=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&!isNaN(keyMs(k))&&new Date(keyMs(k)).toISOString().slice(0,10)===k;
+const nice=(k,o={day:'numeric',month:'short',year:'numeric'})=>new Date(keyMs(k)).toLocaleDateString('en-IN',{...o,timeZone:'UTC'});
+const dur=m=>m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;
+
+/* ---------- Storage ---------- */
+const defaults=()=>({version:1,theme:null,awake:true,
+  subjects:['GK','UP Special','Hindi','Reasoning','Numerical Ability','Environment'],
+  logs:[],exams:[],tasks:[],
+  routine:[['06:00','Wake up'],['07:00','Study Block 1'],['09:00','Breakfast / Break'],['10:00','Study Block 2'],['13:00','Lunch / Rest'],['15:00','Study Block 3'],['17:30','Exercise / Walk'],['19:00','Study Block 4'],['21:00','Revision'],['22:30','Sleep']].map(([time,label],i)=>({id:'r'+i,time,label})),
+  ticks:{date:'',ids:[]},timer:null,pendingSession:null,timerHistory:[],streakDates:[],bestStreak:0,lastBackup:''});
+
+/* Har record check hota hai, taaki kharab backup app ko na tode */
+function clean(d){
+  if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('bad');
+  const b=defaults();
+  const arr=(x,ok)=>Array.isArray(x)?x.filter(i=>i&&typeof i==='object'&&ok(i)):[];
+  const str=x=>typeof x==='string';
+  const num=x=>Number.isFinite(x)&&x>0;
+  b.theme=['dark','light'].includes(d.theme)?d.theme:null;
+  b.awake=d.awake!==false;
+  if(Array.isArray(d.subjects)){const s=d.subjects.filter(x=>str(x)&&x.trim());if(s.length)b.subjects=s}
+  b.logs=arr(d.logs,l=>str(l.id)&&isKey(l.date)&&str(l.subject)&&num(l.minutes));
+  b.exams=arr(d.exams,e=>str(e.id)&&str(e.name)&&isKey(e.date));
+  b.tasks=arr(d.tasks,t=>str(t.id)&&str(t.title)&&isKey(t.date));
+  if(Array.isArray(d.routine))b.routine=arr(d.routine,r=>str(r.id)&&str(r.time)&&str(r.label));
+  if(d.ticks&&Array.isArray(d.ticks.ids))b.ticks={date:String(d.ticks.date),ids:d.ticks.ids.filter(str)};
+  const t=d.timer;
+  if(t&&str(t.id)&&num(t.durationMs)&&['focus','break'].includes(t.mode)&&((t.status==='running'&&num(t.endAt))||(t.status==='paused'&&num(t.remainingMs))))b.timer=t;
+  const p=d.pendingSession;
+  if(p&&str(p.id)&&str(p.subject)&&num(p.minutes)&&isKey(p.date))b.pendingSession=p;
+  b.timerHistory=arr(d.timerHistory,h=>str(h.id)&&isKey(h.date)&&str(h.subject)&&num(h.minutes));
+  b.streakDates=Array.isArray(d.streakDates)?d.streakDates.filter(isKey):[];
+  b.bestStreak=Number.isInteger(d.bestStreak)&&d.bestStreak>0?d.bestStreak:0;
+  b.lastBackup=isKey(d.lastBackup)?d.lastBackup:'';
+  return b;
+}
+let S=defaults(), storageOk=true;
+function warn(msg){const w=$('#warn');w.textContent=msg;w.hidden=false}
+function load(){
+  if(!storageOk)return S;
+  let raw;
+  try{raw=localStorage.getItem(KEY)}
+  catch(e){storageOk=false;warn('Is tareeke se kholne par browser data save nahi kar pa raha. Band karne se pehle Export karein.');return S}
+  if(!raw)return S;
+  try{return clean(JSON.parse(raw))}
+  catch(e){
+    try{localStorage.setItem(KEY+'.corrupt',raw)}catch(_){}
+    warn('Saved data padha nahi ja saka. Uski copy alag rakh li gayi hai. Backup se Import karein.');return S;
+  }
+}
+function computeStreak(){
+  const total={};
+  S.logs.forEach(l=>total[l.date]=(total[l.date]||0)+l.minutes);
+  /* jo session complete hua par abhi log nahi hua, woh bhi gino */
+  S.timerHistory.forEach(h=>{if(!S.logs.some(l=>l.sessionId===h.id))total[h.date]=(total[h.date]||0)+h.minutes});
+  S.streakDates=Object.keys(total).filter(k=>total[k]>=STREAK_MIN_MINUTES).sort();
+  const set=new Set(S.streakDates), today=dayKey();
+  let d=set.has(today)?today:addDays(today,-1), cur=0;
+  while(set.has(d)){cur++;d=addDays(d,-1)}
+  let run=0,prev=null,best=0;
+  S.streakDates.forEach(k=>{run=prev&&diffDays(k,prev)===1?run+1:1;prev=k;best=Math.max(best,run)});
+  S.bestStreak=Math.max(S.bestStreak,best);
+  return {cur,best:S.bestStreak,today:set.has(today)};
+}
+function save(){
+  computeStreak();
+  if(!storageOk)return;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}
+  catch(e){warn('Save nahi ho paya (storage full ya band hai). Abhi Export karein.')}
+}
+/* Har badlav: taaza data lo, badlo, save karo, dikhao */
+function change(fn){S=load();fn();save();render()}
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
+
+/* ---------- Render ---------- */
+let tab='home', selDate=dayKey(), viewMonth=selDate.slice(0,7), editExam=null, lastDay=dayKey(), preset={min:25,mode:'focus'};
+const empty=m=>`<p class="mut">${m}</p>`;
+const del=(act,id)=>`<button type="button" class="x" data-act="${act}" data-v="${esc(id)}" aria-label="Delete">✕</button>`;
+const sortedTasks=k=>S.tasks.filter(t=>t.date===k).sort((a,b)=>!!a.done-!!b.done);
+const taskRow=t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" data-task="${esc(t.id)}" ${t.done?'checked':''} aria-label="Done"><div class="t">${esc(t.title)}${t.note?`<div class="mut">${esc(t.note)}</div>`:''}</div><span class="pill">${t.done?'Done':'Pending'}</span>${del('delTask',t.id)}</div>`;
+const daysText=n=>n===0?'Aaj hai!':n<0?`${-n} din pehle`:`${n} din baaki`;
+const ticked=()=>S.ticks.date===dayKey()?S.ticks.ids:[];
+
+function render(){
+  const today=dayKey(), st=computeStreak();
+  document.documentElement.dataset.theme=S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  $('#todayText').textContent=nice(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $$('.badges').forEach(e=>e.innerHTML=`<div class="badge">🔥 Current streak<b>${st.cur} din</b>${st.today?'Aaj ka din gin liya ✓':'Aaj abhi baaki hai'}</div><div class="badge">🏆 Best streak<b>${st.best} din</b></div>`);
+
+  const logs=S.logs.filter(l=>l.date===today), mins=logs.reduce((a,l)=>a+l.minutes,0);
+  $$('.progress').forEach(e=>e.innerHTML=`<div class="big">${dur(mins)}</div><div class="bar" role="progressbar" aria-valuenow="${mins}" aria-valuemax="${TARGET}"><i style="width:${Math.min(100,mins/TARGET*100)}%"></i></div><div class="mut">Target 8h · ${mins>=TARGET?'Target poora ✓':dur(TARGET-mins)+' baaki'}</div>`);
+
+  const subj=S.subjects.map(s=>`<option>${esc(s)}</option>`).join('');
+  $$('.subjects').forEach(e=>{const v=e.value;e.innerHTML=subj;if(S.subjects.includes(v))e.value=v});
+  $('#topics').innerHTML=[...new Set(S.logs.map(l=>l.topic).filter(Boolean))].slice(-50).map(t=>`<option value="${esc(t)}">`).join('');
+  $('#todayLogs').innerHTML=logs.map(l=>`<div class="item"><div class="t"><b>${esc(l.subject)}</b><div class="mut">${esc(l.topic||'—')}${l.sessionId?' · ⏱️ timer':''}</div></div><span class="pill">${dur(l.minutes)}</span>${del('delLog',l.id)}</div>`).join('')||empty('Aaj abhi koi entry nahi.');
+  const by={};logs.forEach(l=>by[l.subject]=(by[l.subject]||0)+l.minutes);
+  $('#bySubject').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,m])=>`<div class="item"><div class="t">${esc(s)}</div><span class="pill">${dur(m)}</span></div>`).join('')||empty('—');
+  const past={};S.logs.filter(l=>l.date<today).forEach(l=>past[l.date]=(past[l.date]||0)+l.minutes);
+  $('#history').innerHTML=Object.keys(past).sort().reverse().slice(0,14).map(k=>`<div class="item"><div class="t">${nice(k)}</div><span class="pill">${dur(past[k])}</span></div>`).join('')||empty('—');
+
+  const exams=[...S.exams].sort((a,b)=>(a.date<today)-(b.date<today)||(a.date<today?b.date.localeCompare(a.date):a.date.localeCompare(b.date)));
+  $('#examList').innerHTML=exams.map(e=>{const n=diffDays(e.date,today);return `<div class="item"><div class="t"><b>${esc(e.name)}</b><div class="mut">${nice(e.date)}</div></div><span class="pill ${n>=0&&n<=30?'soon':''}">${daysText(n)}</span><button type="button" class="x" data-act="editExam" data-v="${esc(e.id)}" aria-label="Edit">✎</button>${del('delExam',e.id)}</div>`}).join('')||empty('Koi exam add nahi hai.');
+  const next=exams.find(e=>e.date>=today);
+  $('#nextExam').innerHTML=next?`<div class="mut">Agla exam</div><h2>${esc(next.name)}</h2><div class="big">${daysText(diffDays(next.date,today))}</div><div class="mut">${nice(next.date)} <span id="live"></span></div>`:`<h2>Koi upcoming exam nahi</h2><button class="sm" data-act="tab" data-v="exams">Exam add karein</button>`;
+
+  const tk=ticked(), rt=[...S.routine].sort((a,b)=>a.time.localeCompare(b.time));
+  $('#routineList').innerHTML=rt.map(r=>{const d=tk.includes(r.id);const [h,m]=r.time.split(':');return `<div class="item ${d?'done':''}"><input type="checkbox" data-slot="${esc(r.id)}" ${d?'checked':''} aria-label="Done"><div class="t"><div class="mut">${(+h%12||12)}:${esc(m)} ${+h<12?'AM':'PM'}</div>${esc(r.label)}</div><span class="pill">${d?'Done':'Pending'}</span>${del('delSlot',r.id)}</div>`}).join('')||empty('Koi slot nahi.');
+  const slotsLeft=rt.filter(r=>!tk.includes(r.id)).length;
+  $('#routineCount').textContent=`Aaj: ${rt.length-slotsLeft}/${rt.length} done. Naye din par tick apne aap saaf ho jaate hain.`;
+
+  const pend=S.tasks.filter(t=>t.date===today&&!t.done), over=S.tasks.filter(t=>t.date<today&&!t.done).length;
+  $('#homeTasks').innerHTML=(pend.map(taskRow).join('')||empty('Aaj koi task pending nahi.'))+`<p class="mut">Routine: ${slotsLeft} slot pending${over?` · ${over} purane task pending (Planner mein)`:''}</p>`;
+
+  renderCal(today);
+  $('#selHead').textContent=nice(selDate,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+(selDate===today?' (Aaj)':'');
+  $('#selTasks').innerHTML=sortedTasks(selDate).map(taskRow).join('')||empty('Is din koi task nahi.');
+  let up='';
+  for(let i=1;i<=7;i++){const k=addDays(today,i),l=sortedTasks(k);if(l.length)up+=`<p class="pill" style="display:inline-block;margin-top:8px">${i===1?'Kal':nice(k,{weekday:'short',day:'numeric',month:'short'})}</p>`+l.map(taskRow).join('')}
+  if(over)up+=`<p class="pill soon" style="display:inline-block;margin-top:12px">Purane pending</p>`+S.tasks.filter(t=>t.date<today&&!t.done).sort((a,b)=>b.date.localeCompare(a.date)).map(t=>taskRow({...t,note:nice(t.date)+(t.note?' · '+t.note:'')})).join('');
+  $('#upcoming').innerHTML=up||empty('Agle 7 din mein koi task nahi.');
+
+  $('#sessions').innerHTML=S.timerHistory.slice(-10).reverse().map(h=>`<div class="item"><div class="t"><b>${esc(h.subject)}</b><div class="mut">${esc(h.topic||'—')} · ${nice(h.date)}</div></div><span class="pill">${dur(h.minutes)}</span></div>`).join('')||empty('Abhi koi session nahi.');
+  $('#lastBackup').textContent=S.lastBackup?'Pichhla backup: '+nice(S.lastBackup):'Abhi tak koi backup nahi liya.';
+  $('#awake').checked=S.awake;
+
+  const p=S.pendingSession, box=$('#pending');
+  box.hidden=!p;
+  box.innerHTML=p?`<h2>🎉 Focus session poora!</h2><p style="margin-bottom:8px"><b>${esc(p.subject)}</b> · ${esc(p.topic||'—')} · ${dur(p.minutes)} · ${nice(p.date)}</p><div class="row"><button class="pri" data-act="logPending" data-v="${esc(p.id)}">Log to Study Tracker</button><button data-act="dropPending" data-v="${esc(p.id)}" style="flex:0 0 auto">Discard</button></div>`:'';
+  renderTimer();tickExam();
+}
+function renderCal(today){
+  const [y,m]=viewMonth.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1)).getUTCDay(), count=new Date(Date.UTC(y,m,0)).getUTCDate();
+  $('#monthName').textContent=nice(viewMonth+'-01',{month:'long',year:'numeric'});
+  let h=['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(first);
+  const busy=new Set(S.tasks.filter(t=>!t.done).map(t=>t.date));
+  for(let d=1;d<=count;d++){const k=`${viewMonth}-${String(d).padStart(2,'0')}`;h+=`<button type="button" data-act="day" data-v="${k}" class="${k===today?'today ':''}${k===selDate?'sel ':''}${busy.has(k)?'has':''}">${d}</button>`}
+  $('#cal').innerHTML=h;
+}
+function tickExam(){
+  const e=$('#live'), today=dayKey(), n=S.exams.filter(x=>x.date>today).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(!e)return;
+  const todayExam=S.exams.some(x=>x.date===today);
+  if(todayExam||!n){e.textContent='';return}
+  const s=Math.max(0,Math.floor((keyMs(n.date)-IST-Date.now())/1000));
+  e.textContent=`· ${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m ${s%60}s`;
+}
+
+/* ---------- Timer (Date.now() based, drift nahi) ---------- */
+const remaining=t=>t.status==='running'?Math.max(0,t.endAt-Date.now()):t.remainingMs;
+const mmss=ms=>{const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function renderTimer(){
+  const t=S.timer;
+  $('#clock').textContent=mmss(t?remaining(t):preset.min*60000);
+  $('#timerInfo').textContent=t?(t.mode==='break'?'Break':`${t.subject}${t.topic?' · '+t.topic:''}`)+(t.status==='paused'?' · Paused':''):(preset.mode==='break'?'Break (log nahi hota)':'Focus session');
+  $('#bStart').hidden=!!t;
+  $('#bPause').hidden=!t||t.status!=='running';
+  $('#bResume').hidden=!t||t.status!=='paused';
+  $('#bReset').hidden=!t;
+  ['#custom','#tSubject','#tTopic'].forEach(s=>$(s).disabled=!!t);
+  $$('#presets button').forEach(b=>{b.disabled=!!t;b.classList.toggle('sel',!t&&+b.dataset.v===preset.min&&b.dataset.mode===preset.mode)});
+  document.title=t&&t.status==='running'?mmss(remaining(t))+' · Study Planner':'Study Planner';
+}
+let ac=null, alarm=[];
+function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function cancelAlarm(){alarm.forEach(o=>{try{o.stop();o.disconnect()}catch(e){}});alarm=[]}
+function beep(delay=0){
+  if(!ac)return;
+  cancelAlarm();
+  for(let i=0;i<6;i++){
+    const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+delay+i*.4;
+    o.frequency.value=i%2?660:880;g.gain.value=.3;o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.25);alarm.push(o);
+  }
+}
+let lock=null;
+async function wake(){
+  const need=S.awake&&S.timer&&S.timer.status==='running'&&S.timer.mode==='focus'&&!document.hidden;
+  try{
+    if(need&&(!lock||lock.released)&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen');
+    else if(!need&&lock){await lock.release();lock=null}
+  }catch(e){}
+}
+function checkTimer(){
+  const t=S.timer;
+  if(!t||t.status!=='running'||Date.now()<t.endAt)return;
+  S=load();
+  const c=S.timer;
+  if(!c||c.id!==t.id||c.status!=='running'||Date.now()<c.endAt){render();return}
+  const late=Date.now()-c.endAt, minutes=Math.max(1,Math.round(c.durationMs/60000));
+  S.timer=null;
+  if(c.mode==='focus'){
+    const rec={id:c.id,subject:c.subject,topic:c.topic,minutes,date:dayKey(c.endAt),endedAt:c.endAt};
+    S.pendingSession=rec;
+    if(!S.timerHistory.some(h=>h.id===rec.id))S.timerHistory.push({...rec});
+  }
+  save();render();wake();
+  /* agar pehle se scheduled alarm time par baj chuka hai to dobara na bajao */
+  if(!(alarm.length&&ac&&ac.state==='running'&&late<1500))beep();
+  if(navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate([300,150,300]);
+  toast(c.mode==='focus'?'Session complete! Log karna na bhoolein.':'Break khatam!');
+}
+
+/* ---------- Actions ---------- */
+const TITLES={home:'Home',study:'Study Tracker',timer:'Focus Timer',exams:'Exam Countdown',routine:'Daily Routine',planner:'Planner',settings:'Backup'};
+function show(v){
+  tab=v;
+  $$('section').forEach(s=>s.classList.toggle('on',s.id===v));
+  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#title').textContent=TITLES[v];scrollTo(0,0);
+}
+function resetExamForm(){editExam=null;$('#examForm').reset();$('#examHead').textContent='Exam add karein';$('#cancelExam').hidden=true}
+function doImport(text){
+  let d;
+  try{const j=JSON.parse(text);if(!j||!Array.isArray(j.logs)||!Array.isArray(j.exams))throw 0;d=clean(j)}
+  catch(e){alert('Yeh is app ka sahi backup nahi hai. Kuch nahi badla.');return}
+  if(!confirm('Abhi ka saara data backup wale data se replace hoga. Aage badhein?'))return;
+  cancelAlarm();d.timer=null;S=d;save();resetExamForm();render();wake();toast('Data restore ho gaya ✓');
+}
+const backupText=()=>JSON.stringify(load(),null,2);
+const A={
+  tab:v=>show(v),
+  theme:()=>change(()=>S.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'),
+  addSubject:()=>{const n=(prompt('Subject ka naam')||'').trim().slice(0,40);if(n){change(()=>{if(!S.subjects.includes(n))S.subjects.push(n)});$('#logForm').subject.value=n}},
+  delLog:id=>confirm('Entry delete karein?')&&change(()=>{const l=S.logs.find(x=>x.id===id);S.logs=S.logs.filter(x=>x.id!==id);if(l?.sessionId)S.timerHistory=S.timerHistory.filter(h=>h.id!==l.sessionId)}),
+  preset:(v,b)=>{preset={min:+v,mode:b.dataset.mode};$('#custom').value='';renderTimer()},
+  start:()=>{
+    const c=$('#custom').value;
+    const min=c===''?preset.min:Math.floor(+c), mode=c===''?preset.mode:'focus';
+    if(!(min>=1&&min<=600))return toast('1 se 600 minute ke beech likhein');
+    S=load();
+    if(S.timer)return render();
+    if(mode==='focus'&&S.pendingSession){render();scrollTo(0,0);return toast('Pehle pichhla session Log ya Discard karein')}
+    unlockAudio();
+    preset={min,mode};
+    change(()=>S.timer={id:uid(),mode,status:'running',durationMs:min*60000,endAt:Date.now()+min*60000,subject:$('#tSubject').value,topic:$('#tTopic').value.trim()});
+    beep(min*60);wake();
+  },
+  pause:()=>{change(()=>{const t=S.timer;if(t?.status==='running'&&t.endAt>Date.now()){t.remainingMs=t.endAt-Date.now();t.status='paused';delete t.endAt;cancelAlarm()}});checkTimer();wake()},
+  resume:()=>{unlockAudio();change(()=>{const t=S.timer;if(t?.status==='paused'){t.endAt=Date.now()+t.remainingMs;t.status='running';delete t.remainingMs;beep((t.endAt-Date.now())/1000)}});wake()},
+  reset:()=>{if(confirm('Timer reset karein? Yeh session count nahi hoga.')){cancelAlarm();change(()=>S.timer=null);wake()}},
+  logPending:(id,b)=>{
+    b.disabled=true;cancelAlarm();
+    change(()=>{
+      const p=S.pendingSession;
+      if(!p||p.id!==id)return;
+      if(!S.logs.some(l=>l.sessionId===id))S.logs.push({id:uid(),sessionId:id,date:p.date,subject:p.subject,topic:p.topic,minutes:p.minutes});
+      S.pendingSession=null;
+    });
+    toast('Study Tracker mein save ho gaya ✓');
+  },
+  dropPending:id=>{if(confirm('Yeh session hata dein? Streak mein bhi nahi ginega.')){cancelAlarm();change(()=>{if(S.pendingSession?.id===id){S.pendingSession=null;S.timerHistory=S.timerHistory.filter(h=>h.id!==id)}})}},
+  editExam:id=>{const e=S.exams.find(x=>x.id===id);if(!e)return;const f=$('#examForm');editExam=id;f.elements.name.value=e.name;f.date.value=e.date;$('#examHead').textContent='Exam edit karein';$('#cancelExam').hidden=false;scrollTo(0,0)},
+  cancelExam:resetExamForm,
+  delExam:id=>{if(confirm('Exam delete karein?')){if(editExam===id)resetExamForm();change(()=>S.exams=S.exams.filter(x=>x.id!==id))}},
+  delSlot:id=>confirm('Slot delete karein?')&&change(()=>S.routine=S.routine.filter(x=>x.id!==id)),
+  resetRoutine:()=>confirm('Aaj ke tick saaf karein?')&&change(()=>S.ticks={date:dayKey(),ids:[]}),
+  month:v=>{const [y,m]=viewMonth.split('-').map(Number);viewMonth=new Date(Date.UTC(y,m-1+Number(v),1)).toISOString().slice(0,7);render()},
+  day:v=>{selDate=v;render()},
+  delTask:id=>confirm('Task delete karein?')&&change(()=>S.tasks=S.tasks.filter(x=>x.id!==id)),
+  export:()=>{
+    change(()=>S.lastBackup=dayKey());
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));
+    a.download=`study-backup-${dayKey()}.json`;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    toast('Downloads folder check karein');
+  },
+  import:()=>$('#file').click(),
+  copy:async()=>{const t=backupText();try{await navigator.clipboard.writeText(t);toast('Copy ho gaya ✓')}catch(e){const p=$('#paste');p.value=t;p.select();toast('Text select hai, ab copy karein')}},
+  importText:()=>doImport($('#paste').value)
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)A[b.dataset.act](b.dataset.v,b)});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.task)change(()=>{const t=S.tasks.find(x=>x.id===el.dataset.task);if(t)t.done=el.checked});
+  else if(el.dataset.slot)change(()=>{const d=dayKey(),ids=new Set(ticked());el.checked?ids.add(el.dataset.slot):ids.delete(el.dataset.slot);S.ticks={date:d,ids:[...ids]}});
+  else if(el.id==='awake'){change(()=>S.awake=el.checked);wake()}
+  else if(el.id==='custom'){const m=Math.floor(+el.value);if(m>=1&&m<=600){preset={min:m,mode:'focus'};renderTimer()}}
+  else if(el.id==='file'){const f=el.files[0];el.value='';if(f)f.text().then(doImport,()=>alert('File padhi nahi gayi.'))}
+});
+function onSubmit(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();fn(e.target,e.target.elements)})}
+onSubmit('#logForm',(f,el)=>{
+  const minutes=Math.floor((+el.h.value||0)*60+(+el.m.value||0));
+  if(!(minutes>0&&minutes<=1440))return toast('Sahi time likhein (ghante ya minutes)');
+  const subject=el.subject.value, topic=el.topic.value.trim();
+  change(()=>S.logs.push({id:uid(),date:dayKey(),subject,topic,minutes}));
+  el.topic.value=el.h.value=el.m.value='';toast('Add ho gaya ✓');
+});
+onSubmit('#examForm',(f,el)=>{
+  const name=el.namedItem('name').value.trim(), date=el.date.value;
+  if(!name||!isKey(date))return toast('Naam aur date dono bharein');
+  change(()=>{const e=S.exams.find(x=>x.id===editExam);if(e)Object.assign(e,{name,date});else S.exams.push({id:uid(),name,date})});
+  resetExamForm();
+});
+onSubmit('#slotForm',(f,el)=>{
+  const time=el.time.value,label=el.label.value.trim();
+  if(!time||!label)return;
+  change(()=>S.routine.push({id:uid(),time,label}));f.reset();
+});
+onSubmit('#taskForm',(f,el)=>{
+  const title=el.namedItem('title').value.trim();
+  if(!title)return;
+  const note=el.note.value.trim();
+  change(()=>S.tasks.push({id:uid(),date:selDate,title,note,done:false}));f.reset();toast('Task add ho gaya ✓');
+});
+
+/* ---------- Clock, midnight, background ---------- */
+function tick(){
+  const d=dayKey();
+  if(d!==lastDay){
+    if(selDate===lastDay){selDate=d;viewMonth=d.slice(0,7)}
+    lastDay=d;S=load();save();render();
+  }
+  checkTimer();
+  if(S.timer)renderTimer();
+  tickExam();
+}
+setInterval(tick,500);
+function refresh(){S=load();tick();render();wake()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+addEventListener('pageshow',refresh);
+addEventListener('storage',e=>{if(e.key===KEY){S=load();render()}});
+
+S=load();
+if(S.timer){preset={min:Math.round(S.timer.durationMs/60000),mode:S.timer.mode}}
+show('home');render();checkTimer();save();
+if(S.timer){$('#tSubject').value=S.timer.subject;$('#tTopic').value=S.timer.topic||''}
+/* Sirf https hosting par: offline cache (sw.js saath upload karne par) */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
